@@ -1,17 +1,15 @@
-name: Build SereneFlow Android APK
+name: Build and Publish SereneFlow APK
 
 on:
   push:
-    branches: [main, android-apk]
-  pull_request:
     branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build:
+  build-and-release:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -31,10 +29,20 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: SereneFlow-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish public GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v1.0.0 app/build/outputs/apk/debug/app-debug.apk \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "SereneFlow Android APK v1.0.0" \
+            --notes "First public Android APK release for SereneFlow. Download app-debug.apk below." \
+            --latest
